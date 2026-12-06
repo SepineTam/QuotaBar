@@ -1,32 +1,43 @@
-//
-//  QuotaBarApp.swift
-//  QuotaBar
-//
-//  Created by SepineTam on 2026/12/1.
-//
-
 import SwiftUI
-import SwiftData
 
 @main
+@MainActor
 struct QuotaBarApp: App {
-    var sharedModelContainer: ModelContainer = {
-        let schema = Schema([
-            Item.self,
-        ])
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
+    @StateObject private var store: QuotaStore
+    @State private var isMenuBarItemInserted = !QuotaBarApp.isRunningForPreviews
 
-        do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
-        } catch {
-            fatalError("Could not create ModelContainer: \(error)")
+    #if DEBUG
+    private static let isRunningForPreviews =
+        ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
+    #else
+    private static let isRunningForPreviews = false
+    #endif
+
+    init() {
+        #if DEBUG
+        if Self.isRunningForPreviews {
+            _store = StateObject(wrappedValue: QuotaStore(previewSnapshots: [:]))
+            return
         }
-    }()
+        #endif
+        _store = StateObject(wrappedValue: QuotaStore())
+    }
 
     var body: some Scene {
-        WindowGroup {
-            ContentView()
+        MenuBarExtra(isInserted: $isMenuBarItemInserted) {
+            MenuContentView(store: store)
+        } label: {
+            Image(systemName: "chart.bar.fill")
+                .accessibilityLabel("QuotaBar")
+                .task {
+                    guard !Self.isRunningForPreviews else { return }
+                    await store.runAutomaticRefresh()
+                }
         }
-        .modelContainer(sharedModelContainer)
+        .menuBarExtraStyle(.window)
+
+        Settings {
+            SettingsView(store: store)
+        }
     }
 }
