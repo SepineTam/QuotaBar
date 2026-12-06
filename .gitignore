@@ -1,0 +1,10 @@
+.DS_Store
+DerivedData/
+xcuserdata/
+*.profraw
+*.xcresult
+.env
+.env.*
+!.env.example
+
+/QuotaBar.xcodeproj/APIDiagnostics.swift
