@@ -85,13 +85,22 @@ jobs:
           codesign -dvv "$app" 2>&1 | grep '^Timestamp='
           test "$(lipo -archs "$app/Contents/MacOS/QuotaBar")" = arm64
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist")" = "$RELEASE_VERSION"
+          printf 'app=%s\n' "$app" >> "$GITHUB_OUTPUT"
           printf 'zip=%s\n' "$zip" >> "$GITHUB_OUTPUT"
 
-      - name: Upload test ZIP to Actions
+      - name: Create signed test DMG
+        if: github.ref == 'refs/heads/codex/quotabar-release-build'
+        id: dmg
+        uses: Apple-Actions/create-dmg@2aab2650bbb3434db7f8607af4fd5663e7887fd6 # v1.1.0
+        with:
+          app-path: ${{ steps.package.outputs.app }}
+          dmg-path: ${{ runner.temp }}/QuotaBar-${{ env.RELEASE_VERSION }}-macOS-arm64.dmg
+
+      - name: Upload test DMG to Actions
         if: github.ref == 'refs/heads/codex/quotabar-release-build'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: ${{ steps.package.outputs.zip }}
+          path: ${{ steps.dmg.outputs.dmg-path }}
           archive: false
           if-no-files-found: error
           retention-days: 7
