@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/SepineTam/QuotaBar/compare/v1.0.0...v1.0.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* add the QuotaBar app icon ([d143507](https://github.com/SepineTam/QuotaBar/commit/d143507cf2cd8966c38c36442b21887b12acf9d8))
+
 ## 1.0.0 (2026-12-07)
 
 
