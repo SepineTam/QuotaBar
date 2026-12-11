@@ -104,6 +104,25 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Notarize release DMG
+        if: github.ref == 'refs/heads/main' && needs.release-please.outputs.release_created == 'true'
+        shell: bash
+        env:
+          DMG_PATH: ${{ steps.dmg.outputs.dmg-path }}
+          NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+          NOTARY_APP_PASSWORD: ${{ secrets.NOTARY_APP_PASSWORD }}
+        run: |
+          : "${NOTARY_APPLE_ID:?Set the NOTARY_APPLE_ID secret}"
+          : "${NOTARY_APP_PASSWORD:?Set the NOTARY_APP_PASSWORD secret}"
+          result=$(xcrun notarytool submit "$DMG_PATH" \
+            --apple-id "$NOTARY_APPLE_ID" --team-id 4SMX2LALNB \
+            --password "$NOTARY_APP_PASSWORD" --wait --timeout 60m --output-format json)
+          jq '{id, status, message}' <<< "$result"
+          jq -e '.status == "Accepted"' <<< "$result" >/dev/null
+          xcrun stapler staple "$DMG_PATH"
+          xcrun stapler validate "$DMG_PATH"
+          spctl --assess --type open --context context:primary-signature --verbose=4 "$DMG_PATH"
+
       - name: Upload to GitHub Release
         if: github.ref == 'refs/heads/main' && needs.release-please.outputs.release_created == 'true'
         shell: bash
