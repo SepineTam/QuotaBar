@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/SepineTam/QuotaBar/compare/v1.1.0...v1.2.0) (2026-12-12)
+
+
+### Features
+
+* add automatic updates with Sparkle ([b486f9c](https://github.com/SepineTam/QuotaBar/commit/b486f9c41148c8eac3a72afd7355e9edb0a218c8))
+
 ## [1.1.0](https://github.com/SepineTam/QuotaBar/compare/v1.0.1...v1.1.0) (2026-12-12)
 
 
