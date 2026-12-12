@@ -39,7 +39,6 @@ struct SettingsView: View {
         }
         .padding(22)
         .frame(width: 410)
-        .navigationTitle("设置")
         .onAppear {
             drafts = Dictionary(uniqueKeysWithValues: QuotaProvider.allCases.map {
                 ($0, store.key(for: $0))
@@ -50,7 +49,11 @@ struct SettingsView: View {
             if let previous { save([previous]) }
         }
         .onDisappear {
-            if let provider = focus?.provider { save([provider]) }
+            let editedProviders = QuotaProvider.allCases.filter { provider in
+                guard let draft = drafts[provider] else { return false }
+                return draft.trimmingCharacters(in: .whitespacesAndNewlines) != store.key(for: provider)
+            }
+            save(editedProviders)
         }
     }
 

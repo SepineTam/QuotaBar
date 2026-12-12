@@ -35,9 +35,5 @@ struct QuotaBarApp: App {
                 }
         }
         .menuBarExtraStyle(.window)
-
-        Settings {
-            SettingsView(store: store)
-        }
     }
 }

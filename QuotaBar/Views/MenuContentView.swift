@@ -3,8 +3,8 @@ import SwiftUI
 
 struct MenuContentView: View {
     @ObservedObject var store: QuotaStore
-    @Environment(\.openSettings) private var openSettings
     @State private var expanded: Set<QuotaProvider> = []
+    @State private var isShowingSettings = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -26,26 +26,26 @@ struct MenuContentView: View {
                 .help("刷新")
                 .accessibilityLabel("刷新")
                 Button {
-                    NSApplication.shared.activate()
-                    openSettings()
+                    isShowingSettings.toggle()
                 } label: {
-                    Image(systemName: "gearshape")
+                    Image(systemName: isShowingSettings ? "gearshape.fill" : "gearshape")
                 }
-                .help("设置")
-                .accessibilityLabel("设置")
+                .help(isShowingSettings ? "收起设置" : "展开设置")
+                .accessibilityLabel(isShowingSettings ? "收起设置" : "展开设置")
             }
             .buttonStyle(.borderless)
 
             if store.configured.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("添加 API Key 后查看额度")
-                        .foregroundStyle(.secondary)
-                    Button("打开设置") {
-                        NSApplication.shared.activate()
-                        openSettings()
+                if !isShowingSettings {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("添加 API Key 后查看额度")
+                            .foregroundStyle(.secondary)
+                        Button("打开设置") {
+                            isShowingSettings = true
+                        }
                     }
+                    .padding(.vertical, 8)
                 }
-                .padding(.vertical, 8)
             } else {
                 providerRows
             }
@@ -54,6 +54,11 @@ struct MenuContentView: View {
                 Text(notice)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            }
+
+            if isShowingSettings {
+                Divider()
+                SettingsView(store: store)
             }
 
             Divider()
@@ -72,7 +77,7 @@ struct MenuContentView: View {
             .font(.caption)
         }
         .padding(14)
-        .frame(width: 300)
+        .frame(width: isShowingSettings ? 438 : 300)
         .fixedSize(horizontal: false, vertical: true)
         .task { await store.refreshIfStale() }
     }
