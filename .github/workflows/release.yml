@@ -61,6 +61,7 @@ jobs:
             ONLY_ACTIVE_ARCH=NO
             CODE_SIGNING_ALLOWED=NO
             MARKETING_VERSION=${{ env.RELEASE_VERSION }}
+            CURRENT_PROJECT_VERSION=${{ env.RELEASE_VERSION }}
 
       - name: Sign, package and verify QuotaBar
         id: package
@@ -73,6 +74,13 @@ jobs:
             if length == 1 then .[0].hash else error("Expected one Developer ID Application identity") end
           ' <<< "$SIGNING_IDENTITIES")
           app="$RUNNER_TEMP/QuotaBarBuild/Build/Products/Release/QuotaBar.app"
+          sparkle="$app/Contents/Frameworks/Sparkle.framework"
+          helpers="$sparkle/Versions/Current"
+          codesign --force --sign "$identity" --options runtime --timestamp \
+            "$helpers/XPCServices/Installer.xpc" "$helpers/Autoupdate" "$helpers/Updater.app"
+          codesign --force --sign "$identity" --options runtime --timestamp \
+            --preserve-metadata=entitlements "$helpers/XPCServices/Downloader.xpc"
+          codesign --force --sign "$identity" --options runtime --timestamp "$sparkle"
           codesign --force --sign "$identity" --options runtime --timestamp \
             --entitlements .github/QuotaBar-release.entitlements "$app"
 
@@ -85,6 +93,7 @@ jobs:
           codesign -dvv "$app" 2>&1 | grep '^Timestamp='
           test "$(lipo -archs "$app/Contents/MacOS/QuotaBar")" = arm64
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist")" = "$RELEASE_VERSION"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Contents/Info.plist")" = "$RELEASE_VERSION"
           printf 'app=%s\n' "$app" >> "$GITHUB_OUTPUT"
           printf 'zip=%s\n' "$zip" >> "$GITHUB_OUTPUT"
 
@@ -123,6 +132,32 @@ jobs:
           xcrun stapler validate "$DMG_PATH"
           spctl --assess --type open --context context:primary-signature --verbose=4 "$DMG_PATH"
 
+      - name: Generate signed update feed
+        if: github.ref == 'refs/heads/main' && needs.release-please.outputs.release_created == 'true'
+        id: appcast
+        shell: bash
+        env:
+          DMG_PATH: ${{ steps.dmg.outputs.dmg-path }}
+          RELEASE_TAG: ${{ needs.release-please.outputs.tag_name }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          : "${SPARKLE_PRIVATE_KEY:?Set the SPARKLE_PRIVATE_KEY secret}"
+          tools=$(mktemp -d "$RUNNER_TEMP/sparkle.XXXXXX")
+          archive="$tools/Sparkle-2.10.1.tar.xz"
+          curl --fail --silent --show-error --location \
+            https://github.com/sparkle-project/Sparkle/releases/download/2.10.1/Sparkle-2.10.1.tar.xz \
+            --output "$archive"
+          printf '%s  %s\n' '1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27' "$archive" | shasum -a 256 -c
+          tar -xf "$archive" -C "$tools" ./bin/generate_appcast
+          updates=$(mktemp -d "$RUNNER_TEMP/QuotaBarUpdates.XXXXXX")
+          cp "$DMG_PATH" "$updates/"
+          printf '%s\n' "$SPARKLE_PRIVATE_KEY" | "$tools/bin/generate_appcast" \
+            --ed-key-file - --maximum-deltas 0 \
+            --download-url-prefix "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG/" \
+            "$updates"
+          test "$(xmllint --xpath 'count(/rss/channel/item/enclosure)' "$updates/appcast.xml")" = 1
+          printf 'path=%s\n' "$updates/appcast.xml" >> "$GITHUB_OUTPUT"
+
       - name: Upload to GitHub Release
         if: github.ref == 'refs/heads/main' && needs.release-please.outputs.release_created == 'true'
         shell: bash
@@ -131,5 +166,7 @@ jobs:
           RELEASE_TAG: ${{ needs.release-please.outputs.tag_name }}
           RELEASE_ZIP: ${{ steps.package.outputs.zip }}
           RELEASE_DMG: ${{ steps.dmg.outputs.dmg-path }}
+          UPDATE_FEED: ${{ steps.appcast.outputs.path }}
         run: |
           gh release upload "$RELEASE_TAG" "$RELEASE_ZIP" "$RELEASE_DMG" --repo "$GITHUB_REPOSITORY"
+          gh release upload "$RELEASE_TAG" "$UPDATE_FEED" --repo "$GITHUB_REPOSITORY"

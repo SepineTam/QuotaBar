@@ -1,8 +1,11 @@
 import AppKit
+import Combine
+import Sparkle
 import SwiftUI
 
 struct MenuContentView: View {
     @ObservedObject var store: QuotaStore
+    var updater: SPUUpdater? = nil
     @State private var expanded: Set<QuotaProvider> = []
     @State private var isShowingSettings = false
 
@@ -104,6 +107,11 @@ struct MenuContentView: View {
 
             Divider()
             SettingsView(store: store)
+
+            if let updater {
+                Divider()
+                CheckForUpdatesButton(updater: updater)
+            }
         }
     }
 
@@ -122,6 +130,21 @@ struct MenuContentView: View {
                 )
             }
         }
+    }
+}
+
+private struct CheckForUpdatesButton: View {
+    let updater: SPUUpdater
+    @State private var canCheck = false
+
+    var body: some View {
+        Button("检查更新…") {
+            NSApp.activate()
+            updater.checkForUpdates()
+        }
+        .buttonStyle(.borderless)
+        .disabled(!canCheck)
+        .onReceive(updater.publisher(for: \.canCheckForUpdates)) { canCheck = $0 }
     }
 }
 
