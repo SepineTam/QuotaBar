@@ -7,6 +7,20 @@ struct MenuContentView: View {
     @State private var isShowingSettings = false
 
     var body: some View {
+        Group {
+            if isShowingSettings {
+                settingsPage
+            } else {
+                quotaPage
+            }
+        }
+        .padding(14)
+        .frame(width: 300)
+        .fixedSize(horizontal: false, vertical: true)
+        .task { await store.refreshIfStale() }
+    }
+
+    private var quotaPage: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("额度")
@@ -26,26 +40,24 @@ struct MenuContentView: View {
                 .help("刷新")
                 .accessibilityLabel("刷新")
                 Button {
-                    isShowingSettings.toggle()
+                    isShowingSettings = true
                 } label: {
-                    Image(systemName: isShowingSettings ? "gearshape.fill" : "gearshape")
+                    Image(systemName: "gearshape")
                 }
-                .help(isShowingSettings ? "收起设置" : "展开设置")
-                .accessibilityLabel(isShowingSettings ? "收起设置" : "展开设置")
+                .help("设置")
+                .accessibilityLabel("设置")
             }
             .buttonStyle(.borderless)
 
             if store.configured.isEmpty {
-                if !isShowingSettings {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("添加 API Key 后查看额度")
-                            .foregroundStyle(.secondary)
-                        Button("打开设置") {
-                            isShowingSettings = true
-                        }
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("添加 API Key 后查看额度")
+                        .foregroundStyle(.secondary)
+                    Button("打开设置") {
+                        isShowingSettings = true
                     }
-                    .padding(.vertical, 8)
                 }
+                .padding(.vertical, 8)
             } else {
                 providerRows
             }
@@ -54,11 +66,6 @@ struct MenuContentView: View {
                 Text(notice)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-            }
-
-            if isShowingSettings {
-                Divider()
-                SettingsView(store: store)
             }
 
             Divider()
@@ -76,10 +83,28 @@ struct MenuContentView: View {
             .foregroundStyle(.secondary)
             .font(.caption)
         }
-        .padding(14)
-        .frame(width: isShowingSettings ? 438 : 300)
-        .fixedSize(horizontal: false, vertical: true)
-        .task { await store.refreshIfStale() }
+    }
+
+    private var settingsPage: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Button {
+                    isShowingSettings = false
+                } label: {
+                    Label("返回额度", systemImage: "chevron.left")
+                }
+                .buttonStyle(.borderless)
+                Spacer()
+            }
+            .overlay {
+                Text("设置")
+                    .font(.title3.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+            }
+
+            Divider()
+            SettingsView(store: store)
+        }
     }
 
     private var providerRows: some View {
