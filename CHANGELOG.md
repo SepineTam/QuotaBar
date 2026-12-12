@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.0](https://github.com/SepineTam/QuotaBar/compare/v1.0.1...v1.1.0) (2026-12-12)
+
+
+### Features
+
+* embed settings in the menu bar popover ([317fbd9](https://github.com/SepineTam/QuotaBar/commit/317fbd903f6c07e2d6e2705275cb5f6640d96a91))
+
+
+### Bug Fixes
+
+* refine settings navigation and provider layout ([9f570e6](https://github.com/SepineTam/QuotaBar/commit/9f570e61d5467c3206ee28a05e19addde4661044))
+
 ## [1.0.1](https://github.com/SepineTam/QuotaBar/compare/v1.0.0...v1.0.1) (2026-12-08)
 
 
