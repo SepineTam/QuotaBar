@@ -1,10 +1,15 @@
+import AppKit
+import Combine
+import Sparkle
 import SwiftUI
 
 struct SettingsView: View {
     @ObservedObject var store: QuotaStore
+    var updater: SPUUpdater? = nil
     @State private var drafts: [QuotaProvider: String] = [:]
     @State private var revealed: Set<QuotaProvider> = []
     @State private var saveErrors: Set<QuotaProvider> = []
+    @State private var canCheckForUpdates = false
     @FocusState private var focus: KeyField?
 
     private struct KeyField: Hashable {
@@ -23,7 +28,18 @@ struct SettingsView: View {
                 }
             }
 
+            Divider()
+
             HStack {
+                if let updater {
+                    Button("检查更新…") {
+                        NSApp.activate()
+                        updater.checkForUpdates()
+                    }
+                    .buttonStyle(.borderless)
+                    .disabled(!canCheckForUpdates)
+                    .onReceive(updater.publisher(for: \.canCheckForUpdates)) { canCheckForUpdates = $0 }
+                }
                 Spacer()
                 Button("保存") {
                     save(QuotaProvider.allCases)
