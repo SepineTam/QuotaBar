@@ -45,6 +45,36 @@ struct QuotaBarTests {
         #expect(throws: UsageError.unsupportedResponse) { try MiniMaxClient.parse(video) }
     }
 
+    @Test func miniMaxConvertsUsedPercentagesToRemainingQuota() throws {
+        let input = Data("""
+        {"base_resp":{"status_code":0},"model_remains":[
+          {"model_name":"general","current_interval_status":1,
+           "current_interval_used_percent":"8%","current_interval_total_percent":"100%",
+           "current_weekly_status":1,"current_weekly_used_percent":"19%",
+           "current_weekly_total_percent":"100%","weekly_end_time":1796572800000}
+        ]}
+        """.utf8)
+        let usage = try MiniMaxClient.parse(input)
+        #expect(usage.fiveHour?.remainingRatio == 0.92)
+        #expect(usage.weekly?.remainingRatio == 0.81)
+        #expect(usage.weekly?.resetAt == Date(timeIntervalSince1970: 1_796_572_800))
+    }
+
+    @Test func miniMaxHidesUnlimitedWindowAndKeepsExhaustedWeeklyReset() throws {
+        let input = Data("""
+        {"base_resp":{"status_code":0},"model_remains":[
+          {"model_name":"general","current_interval_status":3,
+           "current_interval_used_percent":"0%","current_interval_total_percent":"100%",
+           "current_interval_remaining_percent":100,"current_weekly_status":2,
+           "weekly_end_time":1796572800000}
+        ]}
+        """.utf8)
+        let usage = try MiniMaxClient.parse(input)
+        #expect(usage.fiveHour == nil)
+        #expect(usage.weekly?.remainingRatio == 0)
+        #expect(usage.weekly?.resetAt == Date(timeIntervalSince1970: 1_796_572_800))
+    }
+
     @Test func kimiReadsExplicitFiveHourAndWeeklyWindows() throws {
         let input = Data("""
         {"usage":{"limit":"1000","remaining":"999"},
