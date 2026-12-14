@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.0](https://github.com/SepineTam/QuotaBar/compare/v1.2.0...v1.3.0) (2026-12-14)
+
+
+### Features
+
+* align settings footer actions ([3f35b51](https://github.com/SepineTam/QuotaBar/commit/3f35b517f42bada1eeddc92535624b116874b53b))
+* support MiniMax M Plan quotas ([307058d](https://github.com/SepineTam/QuotaBar/commit/307058ddf51235f915d134a94a94f771da86e031))
+
 ## [1.2.0](https://github.com/SepineTam/QuotaBar/compare/v1.1.0...v1.2.0) (2026-12-12)
 
 
