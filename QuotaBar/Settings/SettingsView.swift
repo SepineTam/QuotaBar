@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import ServiceManagement
 import Sparkle
 import SwiftUI
 
@@ -10,6 +11,8 @@ struct SettingsView: View {
     @State private var revealed: Set<QuotaProvider> = []
     @State private var saveErrors: Set<QuotaProvider> = []
     @State private var canCheckForUpdates = false
+    @State private var launchAtLoginStatus: SMAppService.Status = .notRegistered
+    @State private var launchAtLoginError: String?
     @FocusState private var focus: KeyField?
 
     private struct KeyField: Hashable {
@@ -27,6 +30,10 @@ struct SettingsView: View {
                     providerSection(for: provider)
                 }
             }
+
+            Divider()
+
+            launchAtLoginSection
 
             Divider()
 
@@ -53,6 +60,11 @@ struct SettingsView: View {
             })
             revealed.removeAll()
             saveErrors.removeAll()
+            launchAtLoginError = nil
+            refreshLaunchAtLoginStatus()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            refreshLaunchAtLoginStatus()
         }
         .onChange(of: focus?.provider) { previous, _ in
             if let previous { save([previous]) }
@@ -63,6 +75,66 @@ struct SettingsView: View {
                 return draft.trimmingCharacters(in: .whitespacesAndNewlines) != store.key(for: provider)
             }
             save(editedProviders)
+        }
+    }
+
+    private var launchAtLoginSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle("开机自启", isOn: Binding(
+                get: { launchAtLoginStatus == .enabled || launchAtLoginStatus == .requiresApproval },
+                set: updateLaunchAtLogin
+            ))
+            .toggleStyle(.switch)
+            .controlSize(.small)
+
+            if launchAtLoginStatus == .requiresApproval {
+                Text("需要在系统设置中允许 QuotaBar 自启。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("打开系统设置") {
+                    SMAppService.openSystemSettingsLoginItems()
+                }
+                .buttonStyle(.borderless)
+            }
+
+            if let launchAtLoginError {
+                Text(launchAtLoginError)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var isRunningForPreviews: Bool {
+        ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
+    }
+
+    private func refreshLaunchAtLoginStatus() {
+        guard !isRunningForPreviews else { return }
+        launchAtLoginStatus = SMAppService.mainApp.status
+    }
+
+    private func updateLaunchAtLogin(_ enabled: Bool) {
+        launchAtLoginError = nil
+        if isRunningForPreviews {
+            launchAtLoginStatus = enabled ? .enabled : .notRegistered
+            return
+        }
+
+        let service = SMAppService.mainApp
+        defer { refreshLaunchAtLoginStatus() }
+        do {
+            if enabled {
+                if service.status == .notRegistered || service.status == .notFound {
+                    try service.register()
+                }
+            } else if service.status == .enabled || service.status == .requiresApproval {
+                try service.unregister()
+            }
+        } catch {
+            launchAtLoginError = "\(enabled ? "开启" : "关闭")开机自启失败：\(error.localizedDescription)"
         }
     }
 
