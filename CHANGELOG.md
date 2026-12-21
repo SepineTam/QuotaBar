@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.4.0](https://github.com/SepineTam/QuotaBar/compare/v1.3.0...v1.4.0) (2026-12-21)
+
+
+### Features
+
+* add launch at login ([059bf51](https://github.com/SepineTam/QuotaBar/commit/059bf516602b3db9fc95bb759e01c23be4b326cf))
+
+
+### Bug Fixes
+
+* limit automatic update checks to once every 24 hours ([c995f6c](https://github.com/SepineTam/QuotaBar/commit/c995f6ccd0319d50d5a9e50871756d825ece7ab6))
+
 ## [1.3.0](https://github.com/SepineTam/QuotaBar/compare/v1.2.0...v1.3.0) (2026-12-14)
 
 
