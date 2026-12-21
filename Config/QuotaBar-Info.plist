@@ -12,6 +12,8 @@
 	<string>vPL2O3fj7Ee7tWILNCKcV94MoIdA8ixSvQbSZX1NqIA=</string>
 	<key>SURequireSignedFeed</key>
 	<true/>
+	<key>SUScheduledCheckInterval</key>
+	<integer>86400</integer>
 	<key>SUVerifyUpdateBeforeExtraction</key>
 	<true/>
 </dict>

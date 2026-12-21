@@ -16,11 +16,23 @@ struct QuotaBarApp: App {
     #endif
 
     init() {
-        updaterController = Self.isRunningForPreviews ? nil : SPUStandardUpdaterController(
-            startingUpdater: true,
-            updaterDelegate: nil,
-            userDriverDelegate: nil
-        )
+        if Self.isRunningForPreviews {
+            updaterController = nil
+        } else {
+            let controller = SPUStandardUpdaterController(
+                startingUpdater: false,
+                updaterDelegate: nil,
+                userDriverDelegate: nil
+            )
+            let interval = controller.updater.updateCheckInterval
+            let minimumInterval: TimeInterval = 24 * 60 * 60
+            // Sparkle stores user preferences separately from the Info.plist defaults.
+            if interval > 0 && interval < minimumInterval {
+                controller.updater.updateCheckInterval = minimumInterval
+            }
+            controller.startUpdater()
+            updaterController = controller
+        }
         #if DEBUG
         if Self.isRunningForPreviews {
             _store = StateObject(wrappedValue: QuotaStore(previewSnapshots: [:]))
