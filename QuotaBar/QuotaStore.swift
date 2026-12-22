@@ -11,6 +11,7 @@ final class QuotaStore: ObservableObject {
     @Published private(set) var failures: [QuotaProvider: UsageError] = [:]
     @Published private(set) var refreshing: Set<QuotaProvider> = []
     @Published private(set) var storageNotice: String?
+    let alerts: QuotaAlerts
 
     var lastUpdatedAt: Date? {
         snapshots.values.map(\.fetchedAt).max()
@@ -32,6 +33,7 @@ final class QuotaStore: ObservableObject {
         cache: QuotaCache? = nil,
         defaults: UserDefaults = .standard,
         environment: [String: String] = ProcessInfo.processInfo.environment,
+        alerts: QuotaAlerts? = nil,
         makeClient: @escaping @MainActor (QuotaProvider, String) -> any ProviderBase = { $0.client(apiKey: $1) }
     ) {
         let credentials = credentials ?? (try? LocalCredentials())
@@ -39,6 +41,7 @@ final class QuotaStore: ObservableObject {
         self.credentials = credentials
         self.cache = cache
         self.defaults = defaults
+        self.alerts = alerts ?? QuotaAlerts()
         self.makeClient = makeClient
         isPreview = false
         if cache == nil { storageNotice = "本地缓存暂不可用。" }
@@ -79,6 +82,7 @@ final class QuotaStore: ObservableObject {
         ))
         cache = nil
         defaults = .standard
+        alerts = QuotaAlerts()
         makeClient = { $0.client(apiKey: $1) }
         isPreview = true
         snapshots = previewSnapshots
@@ -128,6 +132,7 @@ final class QuotaStore: ObservableObject {
 
     private func reset(_ provider: QuotaProvider) {
         if refreshTask != nil { configurationChangedDuringRefresh = true }
+        alerts.reset(provider)
         snapshots.removeValue(forKey: provider)
         failures.removeValue(forKey: provider)
         do {
@@ -222,12 +227,14 @@ final class QuotaStore: ObservableObject {
     }
 
     private func apply(_ updates: [Update], fetchedAt: Date) {
+        var freshSnapshots: [QuotaProvider: QuotaSnapshot] = [:]
         for update in updates {
             let provider = update.provider
             switch update.result {
             case .success(let usage):
                 let snapshot = QuotaSnapshot(usage: usage, fetchedAt: fetchedAt)
                 snapshots[provider] = snapshot
+                freshSnapshots[provider] = snapshot
                 failures.removeValue(forKey: provider)
                 do {
                     try cache?.save(snapshot, for: provider)
@@ -240,5 +247,6 @@ final class QuotaStore: ObservableObject {
                 break
             }
         }
+        alerts.observe(freshSnapshots)
     }
 }

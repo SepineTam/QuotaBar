@@ -33,6 +33,10 @@ struct SettingsView: View {
 
             Divider()
 
+            QuotaAlertSettingsView(alerts: store.alerts)
+
+            Divider()
+
             launchAtLoginSection
 
             Divider()

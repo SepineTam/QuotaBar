@@ -39,7 +39,7 @@ struct QuotaBarApp: App {
             return
         }
         #endif
-        _store = StateObject(wrappedValue: QuotaStore())
+        _store = StateObject(wrappedValue: QuotaStore(alerts: .live()))
     }
 
     var body: some Scene {
