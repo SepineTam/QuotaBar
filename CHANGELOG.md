@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0](https://github.com/SepineTam/QuotaBar/compare/v1.4.0...v1.5.0) (2026-12-22)
+
+
+### Features
+
+* add quota alerts and recovery notifications ([e0a4739](https://github.com/SepineTam/QuotaBar/commit/e0a47390d81c4fd7ef81336e9a242fee5558dd64))
+
 ## [1.4.0](https://github.com/SepineTam/QuotaBar/compare/v1.3.0...v1.4.0) (2026-12-21)
 
 
