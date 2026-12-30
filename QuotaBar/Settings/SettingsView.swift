@@ -13,7 +13,7 @@ struct SettingsView: View {
     @State private var canCheckForUpdates = false
     @State private var launchAtLoginStatus: SMAppService.Status = .notRegistered
     @State private var launchAtLoginError: String?
-    @FocusState private var focus: KeyField?
+    @State private var focus: KeyField?
 
     private struct KeyField: Hashable {
         let provider: QuotaProvider
@@ -184,22 +184,16 @@ struct SettingsView: View {
         let name = provider.name
         return HStack(spacing: 7) {
             ZStack {
-                SecureField("输入密钥", text: draft)
-                    .focused($focus, equals: KeyField(provider: provider, revealed: false))
+                apiKeyInput(for: provider, draft: draft, isRevealed: false)
                     .opacity(isRevealed ? 0 : 1)
                     .disabled(isRevealed)
                     .accessibilityHidden(isRevealed)
 
-                TextField("输入密钥", text: draft)
-                    .focused($focus, equals: KeyField(provider: provider, revealed: true))
+                apiKeyInput(for: provider, draft: draft, isRevealed: true)
                     .opacity(isRevealed ? 1 : 0)
                     .disabled(!isRevealed)
                     .accessibilityHidden(!isRevealed)
             }
-            .textFieldStyle(.plain)
-            .font(.system(.body, design: .monospaced))
-            .accessibilityLabel("\(name) API Key")
-            .onSubmit { focus = nil }
 
             Button {
                 let wasEditing = focus?.provider == provider
@@ -231,6 +225,26 @@ struct SettingsView: View {
                 .strokeBorder(focus?.provider == provider ? Color.accentColor : .primary.opacity(0.10))
                 .allowsHitTesting(false)
         }
+    }
+
+    private func apiKeyInput(for provider: QuotaProvider, draft: Binding<String>, isRevealed: Bool) -> some View {
+        let field = KeyField(provider: provider, revealed: isRevealed)
+        let isFocused = Binding(
+            get: { focus == field },
+            set: { focused in
+                if focused {
+                    focus = field
+                } else if focus == field {
+                    focus = nil
+                }
+            }
+        )
+        return APIKeyTextField(
+            text: draft,
+            isFocused: isFocused,
+            isSecure: !isRevealed,
+            accessibilityLabel: "\(provider.name) API Key"
+        )
     }
 
     private func error(for provider: QuotaProvider) -> (message: String, color: Color)? {
