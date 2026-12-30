@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5.1](https://github.com/SepineTam/QuotaBar/compare/v1.5.0...v1.5.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* trim whitespace when pasting API keys ([26face4](https://github.com/SepineTam/QuotaBar/commit/26face4af57a691d1721fd2cc337b592c15a4ca6))
+* trim whitespace when pasting API keys ([d8fc437](https://github.com/SepineTam/QuotaBar/commit/d8fc437a8ae94b398141a61ed6de4ba1c2d1111c))
+
 ## [1.5.0](https://github.com/SepineTam/QuotaBar/compare/v1.4.0...v1.5.0) (2026-12-22)
 
 
